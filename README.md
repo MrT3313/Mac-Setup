@@ -1,26 +1,50 @@
 # Mac Setup
 
-## 1. Install Homebrew
+[![check](https://github.com/MrT3313/Mac-Setup/actions/workflows/check.yml/badge.svg)](https://github.com/MrT3313/Mac-Setup/actions/workflows/check.yml)
+
+## What's in here
+
+| File | What it does |
+|---|---|
+| `install.sh` | Entry point. Links `.zshrc`, then runs the scripts listed in `files_list.sh` and reports any that failed |
+| `install_packages.sh` | Installs Homebrew (if missing), everything in the `Brewfile`, and NVM; sets up conda |
+| `Brewfile` | The list of apps and tools (Homebrew + Mac App Store). Add or remove apps here |
+| `customize_mac.sh` | macOS settings: Dock, Finder, screenshots, dark mode, window tiling, menu bar clock |
+| `.zshrc` | Shell config. `install.sh` symlinks `~/.zshrc` to it |
+| `docs/manual_downloads.md` | Apps the scripts can't install |
+| `tests/check.sh` | Checks everything without installing anything (also runs on GitHub, see below) |
+
+## 1. Get the Repo
+
+On a brand-new Mac, the first `git` command asks to install Apple's Command Line Tools
+(which include `git`). Accept, wait for it to finish, then clone:
 
 ```
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
-export PATH="/opt/homebrew/bin:$PATH"
+git clone https://github.com/MrT3313/Mac-Setup.git
+cd Mac-Setup
 ```
 
-## 2. Clone Repo Locally
+## 2. Sign in to the App Store
 
-## 3. Open Terminal & Navigate to Cloned Repo
+The `mas` lines in the `Brewfile` install Mac App Store apps, which only works while you're
+signed in. If you skip this, those apps fail and everything else still installs.
 
-## 4. Run the '_install.sh_' script
+## 3. Run the '_install.sh_' script
 
 ```
 ./install.sh
 ```
 
-## 5. Configure SSH Key(s)
+- Installs Homebrew first if it's missing (it asks for your password), then everything in the `Brewfile`
+- Moves any existing `~/.zshrc` to `~/.zshrc.backup.<timestamp>` and replaces it with a link to this repo's `.zshrc`
+- Safe to re-run: anything already installed or set is skipped
+- If something fails, the rest still runs and the end of the output lists what failed
 
-['Managing Multiple Keys']('https://www.youtube.com/watch?v=pE3EuiyShoM')
+Log out and back in afterwards so dark mode and mouse speed fully apply.
+
+## 4. Configure SSH Key(s)
+
+[Managing Multiple Keys](https://www.youtube.com/watch?v=pE3EuiyShoM)
 
 1. got home directory and confirm there is an .ssh directory
     ```
@@ -43,74 +67,50 @@ export PATH="/opt/homebrew/bin:$PATH"
     - enter the .ssh directory and create the ssh key
 
         ```
-        ssh-keygen -t ed25519 -b 4096 -C "YOUR_EMAIL@gmail.com" -f PREFIX_FOR_FILES
+        ssh-keygen -t ed25519 -C "YOUR_EMAIL@gmail.com" -f PREFIX_FOR_FILES
         ```
 
-4. Update .ssh/.config with Host(s)
+4. Update ~/.ssh/config with Host(s)
+
+    The `Host *` block applies to every host: keys get loaded into the agent on first
+    use, and their passphrases are stored in the macOS Keychain.
 
     ```
+    Host *
+        AddKeysToAgent yes
+        UseKeychain yes
+
     Host bitbucket.org
-    AddKeysToAgent yes
-    IdentityFile ~/.ssh/PREFIX_FOR_FILES
+        IdentityFile ~/.ssh/PREFIX_FOR_FILES
     ```
 
 
-5. Configure Agent (add section to .zshrc file)
+5. Save the key's passphrase to the Keychain (one time per key)
 
-   ```
-    #####
-    # Start SSH agent
-    #####
-    if [ -z "$SSH_AUTH_SOCK" ] ; then
-        # Check if SSH_AUTH_SOCK is not set (indicating no SSH agent is running)
-        eval "$(ssh-agent -s)"  # Start the SSH agent and set the environment variable
-        ssh-add ~/.ssh/reed_meratas_bitbucket  # Add the specific SSH key to the agent
-    fi
-
-    # Ensure the key is added every time a new shell starts
-    if [ -n "$SSH_AUTH_SOCK" ] && ! ssh-add -L | grep -q "$(cat ~/.ssh/reed_meratas_bitbucket.pub)"; then
-        # Check if SSH_AUTH_SOCK is set (indicating an SSH agent is running)
-        # and if the specific SSH key is not already loaded
-        ssh-add ~/.ssh/reed_meratas_bitbucket  # Add the specific SSH key to the agent
-    fi
-   ```
-
-
-## 6. Configure NVM
-
-1. Add the following code to your .zshrc file
+    macOS starts `ssh-agent` automatically, so nothing needs to go in `.zshrc`.
 
     ```
-    #####
-    # NVM
-    #####
-    export NVM_DIR="$HOME/.nvm"
-    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-    [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+    ssh-add --apple-use-keychain ~/.ssh/PREFIX_FOR_FILES
     ```
 
-2. Source the new configuration (or completly exit and reopen terminal)
+## 5. Update git Author
 
-    ```
-    source ~/.zshrc  # or ~/.bashrc or ~/.bash_profile
-    ```
+```
+git config --global user.name "New Author Name"
+git config --global user.email "<email@address.example>"
+```
 
-## 7. Update git Author
-
-    ```
-    git config --global user.name "New Author Name"
-    git config --global user.email "<email@address.example>"
-    ```
-
-## 8. Manage Postgres
+## 6. Manage Postgres
 
 1. Start Postgres
-    - `brew services start postgresql@14`
+    - `brew services start postgresql@17`
+      - starts PostgreSQL now **and** every time you log in (registers it as a login service)
 
-      - starts the PostgreSQL service as a background service that will automatically start every time you boot up your machine. It essentially daemonizes the process.
+    - `brew services run postgresql@17`
+      - starts PostgreSQL now only. It keeps running in the background after you close the
+        terminal, but won't start again after a reboot
 
-    - `brew services run postgresql@14`
-      - starts the PostgreSQL service in the foreground, meaning the service will only run as long as your terminal session is active. Once you close the terminal or stop the service, it will not restart automatically when you reboot your machine.
+    - `brew services stop postgresql@17` stops it (and unregisters it from login)
 
 2. Confirm psql
 
@@ -122,3 +122,38 @@ export PATH="/opt/homebrew/bin:$PATH"
     ** should see at least a postgres table **
 
     ```
+
+## Python
+
+`.zshrc` explains how the Python tools fit together. In short:
+
+- `python3`: the latest Python, from Homebrew
+- `pyenv`: switch Python versions per project, like `nvm` for Node (`pyenv install 3.12 && pyenv local 3.12`)
+- `uv`: fast venvs and packages. `uv python install 3.12` gets a Python without compiling
+- `conda`: its own environments (`conda activate <env>`). Nothing is active by default
+
+## Adding or Removing Apps
+
+Edit the `Brewfile`, then:
+
+```
+brew bundle --file=Brewfile                  # install anything new
+brew bundle check --verbose --file=Brewfile  # list what's missing on this Mac
+brew bundle cleanup --file=Brewfile          # list what's installed but NOT in the Brewfile
+```
+
+## Checking for Problems
+
+```
+./tests/check.sh
+```
+
+Installs nothing and changes no settings. It:
+
+1. lints every script
+2. confirms every `Brewfile` entry still exists under that name (apps get renamed or removed from Homebrew)
+3. dry-runs the install scripts in a throwaway home folder with fake `brew`/`defaults`/etc. commands,
+   covering an existing Mac, a brand-new Mac without Homebrew, and a failed install
+
+GitHub runs the same checks on every push and once a week (`.github/workflows/check.yml`),
+so a renamed or removed app shows up as a failed check (and an email) before you need the script.

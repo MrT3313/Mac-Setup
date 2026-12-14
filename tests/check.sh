@@ -25,7 +25,7 @@ warn() { echo "  warn  $*"; }
 ###############################################################################
 echo "== 1. Lint"
 ###############################################################################
-SCRIPTS=(install.sh install_packages.sh customize_mac.sh check_executable.sh files_list.sh tests/check.sh)
+SCRIPTS=(install.sh install_packages.sh customize_mac.sh check_executable.sh files_list.sh backup_before_wipe.sh tests/check.sh)
 if shellcheck -S warning "${SCRIPTS[@]}"; then ok "shellcheck: ${SCRIPTS[*]}"; else fail "shellcheck (see above)"; fi
 if zsh -n .zshrc; then ok ".zshrc zsh syntax"; else fail ".zshrc zsh syntax"; fi
 

@@ -13,6 +13,27 @@
 | `.zshrc` | Shell config. `install.sh` symlinks `~/.zshrc` to it |
 | `docs/manual_downloads.md` | Apps the scripts can't install |
 | `tests/check.sh` | Checks everything without installing anything (also runs on GitHub, see below) |
+| `backup_before_wipe.sh` | Before wiping: copies `~/.ssh` and `~/.config/wiki` into a password-protected disk image on an external drive |
+
+## 0. Before Wiping: Back Up Your Secrets
+
+Everything else is recreated by this repo or by signing back in. A few secrets only
+exist on the old Mac, so copy them to an external drive first:
+
+- `~/.ssh`: SSH keys and config
+- `~/.config/wiki`: the wiki's deploy key and secrets
+
+```
+ls /Volumes                                   # find your drive's name
+./backup_before_wipe.sh /Volumes/YourDrive
+```
+
+- Asks you to choose a password. Save it in 1Password: without it the backup can't be opened
+- Creates `secrets-backup-<date>.dmg` on the drive and checks each copy matches byte for byte
+- Refuses to write to the Mac's own disk (the one you're about to wipe)
+- To back up another folder, add it to `ITEMS` at the top of the script
+
+Double-click the `.dmg` once to confirm the password opens it, **then** wipe.
 
 ## 1. Get the Repo
 
@@ -42,35 +63,62 @@ signed in. If you skip this, those apps fail and everything else still installs.
 
 Log out and back in afterwards so dark mode and mouse speed fully apply.
 
-## 4. Configure SSH Key(s)
+## 4. SSH Keys
+
+macOS starts `ssh-agent` automatically, so nothing needs to go in `.zshrc`.
+
+### Option A: Restore the backup from step 0
+
+1. Connect the drive and copy the keys back (it asks for the backup's password).
+   This also restores the wiki secrets to `~/.config/wiki`.
+
+    ```
+    hdiutil attach /Volumes/YourDrive/secrets-backup-<date>.dmg
+    mkdir -p ~/.ssh ~/.config/wiki
+    rsync -a /Volumes/secrets-backup/ssh/ ~/.ssh/
+    rsync -a /Volumes/secrets-backup/config/wiki/ ~/.config/wiki/
+    hdiutil detach /Volumes/secrets-backup
+    ```
+
+2. Fix permissions (SSH refuses to use private keys other users can read)
+
+    ```
+    chmod 700 ~/.ssh && chmod 600 ~/.ssh/* && chmod 644 ~/.ssh/*.pub
+    ```
+
+3. Save each key's passphrase to the new Mac's Keychain (one time per key; the old
+   Mac's Keychain entries don't come with the files). Skip keys without a passphrase.
+
+    ```
+    ssh-add --apple-use-keychain ~/.ssh/KEY_NAME
+    ```
+
+4. Test
+
+    ```
+    ssh -T git@github.com     # should greet you by username
+    ```
+
+Your `~/.ssh/config` comes back with the keys, so every host is already set up. If it
+doesn't start with the `Host *` block from Option B step 3, add that block so keys load
+from the Keychain automatically after a restart.
+
+### Option B: Make new keys
 
 [Managing Multiple Keys](https://www.youtube.com/watch?v=pE3EuiyShoM)
 
-1. got home directory and confirm there is an .ssh directory
-    ```
-    ls -a
-    ```
+1. Create the key (`-f` names the files; a passphrase is recommended)
 
-2. if non exists then make one
     ```
-    mkdir .ssh
+    mkdir -p ~/.ssh && cd ~/.ssh
+    ssh-keygen -t ed25519 -C "YOUR_EMAIL@gmail.com" -f PREFIX_FOR_FILES
     ```
 
+2. Add the public key (`PREFIX_FOR_FILES.pub`) to the service
+    - GitHub: https://github.com/settings/keys
+    - Bitbucket: https://support.atlassian.com/bitbucket-cloud/docs/set-up-personal-ssh-keys-on-macos/
 
-3. Make Keys
-
-    - Bitbucket
-        - https://support.atlassian.com/bitbucket-cloud/docs/set-up-personal-ssh-keys-on-macos/
-    - Github
-        - TBD...
-
-    - enter the .ssh directory and create the ssh key
-
-        ```
-        ssh-keygen -t ed25519 -C "YOUR_EMAIL@gmail.com" -f PREFIX_FOR_FILES
-        ```
-
-4. Update ~/.ssh/config with Host(s)
+3. Update ~/.ssh/config with Host(s)
 
     The `Host *` block applies to every host: keys get loaded into the agent on first
     use, and their passphrases are stored in the macOS Keychain.
@@ -84,10 +132,7 @@ Log out and back in afterwards so dark mode and mouse speed fully apply.
         IdentityFile ~/.ssh/PREFIX_FOR_FILES
     ```
 
-
-5. Save the key's passphrase to the Keychain (one time per key)
-
-    macOS starts `ssh-agent` automatically, so nothing needs to go in `.zshrc`.
+4. Save the key's passphrase to the Keychain (one time per key)
 
     ```
     ssh-add --apple-use-keychain ~/.ssh/PREFIX_FOR_FILES

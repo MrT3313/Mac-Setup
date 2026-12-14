@@ -1,0 +1,22 @@
+# Runs tests/check.sh on a GitHub-hosted Mac. Installs nothing and changes no settings:
+# lint, Brewfile entry checks, and a dry run of the install scripts with fake commands.
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+  schedule:
+    # Weekly (Mondays 14:00 UTC): apps get renamed or disabled upstream even when this
+    # repo doesn't change (that's how the Protégé cask broke), so check on a timer too.
+    - cron: "0 14 * * 1"
+
+jobs:
+  check:
+    runs-on: macos-latest # real macOS: same bash 3.2, defaults, and Homebrew as a new Mac
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shellcheck
+        run: brew install shellcheck
+      - name: Run checks
+        run: ./tests/check.sh

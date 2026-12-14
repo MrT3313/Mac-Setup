@@ -32,11 +32,22 @@ defaults write com.apple.finder "AppleShowAllFiles" -bool "true" \
     && defaults write com.apple.finder "FXPreferredViewStyle" -string "Nlsv" \
     && killall Finder
 
-## MENU BAR CLOCK: "Mon 14 Dec 14:05:09"
+## APPEARANCE + INPUT settings (fully apply after logging out and back in)
+defaults write NSGlobalDomain "AppleInterfaceStyle" -string "Dark" \
+    && defaults write NSGlobalDomain "com.apple.mouse.scaling" -float "2.5"
+
+## WINDOW MANAGER settings
+# HideDesktop: hide desktop icons
+# EnableTiledWindowMargins: false = no gaps between tiled windows
+defaults write com.apple.WindowManager "HideDesktop" -bool "true" \
+    && defaults write com.apple.WindowManager "EnableTiledWindowMargins" -bool "false" \
+    && killall WindowManager
+
+## MENU BAR CLOCK: "Mon 14 Dec 14:05:09" (date only when there's room)
 # macOS 13+ ignores the old DateFormat string, so set each piece separately.
 # ShowDate: 0 = when space allows, 1 = always, 2 = never
 defaults write com.apple.menuextra.clock "ShowDayOfWeek" -bool "true" \
-    && defaults write com.apple.menuextra.clock "ShowDate" -int "1" \
+    && defaults write com.apple.menuextra.clock "ShowDate" -int "0" \
     && defaults write com.apple.menuextra.clock "ShowSeconds" -bool "true" \
     && defaults write com.apple.menuextra.clock "Show24Hour" -bool "true" \
     && defaults write NSGlobalDomain "AppleICUForce24HourTime" -bool "true" \

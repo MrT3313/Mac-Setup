@@ -38,11 +38,20 @@ IMAGE="$DRIVE/secrets-backup-$(date +%Y%m%d-%H%M).dmg"
 [ -e "$IMAGE" ] && { echo "Error: $IMAGE already exists." >&2; exit 1; }
 
 # The password is the only way back in: save it in 1Password before wiping
-echo "Choose a password for the backup (save it in 1Password, it can't be recovered):"
-read -rs -p "  password: " PASS; echo
-read -rs -p "  again:    " PASS2; echo
-if [ -z "$PASS" ] || [ "$PASS" != "$PASS2" ]; then
-    echo "Error: passwords were empty or didn't match." >&2
+# (nothing shows on screen while typing, so allow a few tries)
+echo "Choose a password for the backup (save it in 1Password, it can't be recovered)."
+echo "Nothing shows on screen while you type."
+for attempt in 1 2 3; do
+    read -rs -p "  password: " PASS; echo
+    read -rs -p "  again:    " PASS2; echo
+    if [ -n "$PASS" ] && [ "$PASS" = "$PASS2" ]; then
+        break
+    fi
+    echo "  Passwords were empty or didn't match. Try again ($attempt of 3)."
+    PASS=""
+done
+if [ -z "$PASS" ]; then
+    echo "Error: no matching password after 3 tries." >&2
     exit 1
 fi
 

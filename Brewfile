@@ -43,6 +43,7 @@ cask "grok-build-app" # Cursor (rebranded "Grok Build"; cask renamed from "curso
 ### JETBRAINS
 cask "pycharm"
 cask "datagrip"
+cask "webstorm"
 
 ## Terminals
 brew "tmux"

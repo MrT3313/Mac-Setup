@@ -111,7 +111,7 @@ from the Keychain automatically after a restart.
 
     ```
     mkdir -p ~/.ssh && cd ~/.ssh
-    ssh-keygen -t ed25519 -C "YOUR_EMAIL@gmail.com" -f PREFIX_FOR_FILES
+    ssh-keygen -t ed25519 -a 100 -C "COMMENT|YOUR_EMAIL@gmail.com" -f PREFIX_FOR_FILES
     ```
 
 2. Add the public key (`PREFIX_FOR_FILES.pub`) to the service

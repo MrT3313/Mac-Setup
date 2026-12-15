@@ -64,6 +64,7 @@ cask "postico"
 ## AI
 brew "ollama"
 cask "lm-studio"
+cask "claude"
 cask "claude-code"
 
 # GENERAL MACOS APPLICATIONS ##################################################

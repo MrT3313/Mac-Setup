@@ -66,6 +66,7 @@ brew "ollama"
 cask "lm-studio"
 cask "claude"
 cask "claude-code"
+cask "herdr-app" # Herdr desktop app for coding agents (herdr.dev); the "herdr" formula is the terminal version
 
 # GENERAL MACOS APPLICATIONS ##################################################
 ## Cloud File Storage

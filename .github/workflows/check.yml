@@ -6,10 +6,6 @@ on:
   push:
   pull_request:
   workflow_dispatch: # "Run workflow" button on the Actions tab
-  schedule:
-    # Weekly (Mondays 14:00 UTC): apps get renamed or disabled upstream even when this
-    # repo doesn't change (that's how the Protégé cask broke), so check on a timer too.
-    - cron: "0 14 * * 1"
 
 jobs:
   check:
